@@ -2,8 +2,8 @@ name: Update SET Index JSON
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # 15 မိနစ်တစ်ခါ
-  workflow_dispatch:          # Manual Run လုပ်ရန်
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write

@@ -78,30 +78,38 @@ def fetch_from_set():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
-            context = browser.new_context(
-                user_agent=(
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/124.0.0.0 Safari/537.36"
-                ),
-                locale="en-US",
-            )
-            page = context.new_page()
-            page.goto(URL, wait_until="networkidle", timeout=60000)
-            page.wait_for_timeout(4000)
+            try:
+                context = browser.new_context(
+                    user_agent=(
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/124.0.0.0 Safari/537.36"
+                    ),
+                    locale="en-US",
+                )
+                page = context.new_page()
+                page.goto(URL, wait_until="networkidle", timeout=60000)
+                page.wait_for_timeout(4000)
 
-            rows = page.locator("table tbody tr")
-            count = rows.count()
-            for i in range(count):
-                row = rows.nth(i)
-                cells = [c.strip() for c in row.locator("td").all_inner_texts()]
-                if len(cells) >= 5 and cells[0] == "SET":
-                    last_val = re.sub(r"[^0-9.,]", "", cells[1])
-                    value_val = re.sub(r"[^0-9.,]", "", cells[4])
-                    browser.close()
-                    if last_val and value_val:
-                        return last_val, value_val
-            browser.close()
+                rows = page.locator("table tbody tr")
+                count = rows.count()
+                headers = [
+                    header.strip().lower()
+                    for header in page.locator("table thead tr").first.locator("th").all_inner_texts()
+                ]
+                last_index = headers.index("last") if "last" in headers else 1
+                value_index = headers.index("value") if "value" in headers else 4
+
+                for i in range(count):
+                    row = rows.nth(i)
+                    cells = [c.strip() for c in row.locator("td").all_inner_texts()]
+                    if len(cells) > max(last_index, value_index) and cells[0] == "SET":
+                        last_val = re.sub(r"[^0-9.,]", "", cells[last_index])
+                        value_val = re.sub(r"[^0-9.,]", "", cells[value_index])
+                        if last_val and value_val:
+                            return last_val, value_val
+            finally:
+                browser.close()
     except Exception as e:
         print("Playwright fetch error:", e)
     return None, None
